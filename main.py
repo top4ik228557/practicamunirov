@@ -1,23 +1,17 @@
-import tkinter as tk
+import sys
+from PySide6.QtWidgets import QApplication
+from PySide6.QtUiTools import QUiLoader
+from PySide6.QtCore import QFile
 
-window = tk.Tk()
-window.title("Мой ToDo-лист")
+app = QApplication(sys.argv)
 
-entry = tk.Entry(window, width=40)
-entry.pack(pady=10)
+loader = QUiLoader()
+file = QFile("design.ui")
+file.open(QFile.ReadOnly)
 
+window = loader.load(file)
+file.close()
 
-def add_task():
-    task = entry.get()
-    if task:
-        listbox.insert(tk.END, task)
-        entry.delete(0, tk.END)
+window.show()
 
-
-btn = tk.Button(window, text="Добавить задачу", command=add_task)
-btn.pack()
-
-listbox = tk.Listbox(window, width=50)
-listbox.pack(pady=10)
-
-window.mainloop()
+sys.exit(app.exec())

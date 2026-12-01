@@ -1,0 +1,618 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QMainWindow" name="MainWindow">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1000</width>
+    <height>750</height>
+   </rect>
+  </property>
+  <property name="minimumSize">
+   <size>
+    <width>800</width>
+    <height>650</height>
+   </size>
+  </property>
+  <property name="windowTitle">
+   <string>Мониторинг серверной</string>
+  </property>
+  <property name="styleSheet">
+   <string notr="true">QMainWindow, QWidget#centralwidget {
+    background-color: #1a1a2e;
+}
+
+QLabel {
+    color: #ffffff;
+    font-family: Arial;
+    font-size: 14px;
+    background-color: #16213e;
+    border: 1px solid #0f3460;
+    border-radius: 8px;
+    padding: 8px;
+    qproperty-alignment: AlignCenter;
+}
+
+
+QLabel#label_header {
+    color: #00d9ff;
+    font-size: 22px;
+    font-weight: bold;
+    background-color: transparent;
+    border: none;
+}
+
+
+QLabel#label_temp_title {
+    font-size: 15px;
+    font-weight: bold;
+}
+
+QLabel#label_temp_value {
+    color: #00ff88;
+    font-size: 30px;
+    font-weight: bold;
+}
+
+QLabel#label_temp_status {
+    color: #00ff88;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+
+QLabel#label_hum_title {
+    font-size: 15px;
+    font-weight: bold;
+}
+
+QLabel#label_hum_value {
+    color: #00d9ff;
+    font-size: 30px;
+    font-weight: bold;
+}
+
+QLabel#label_hum_status {
+    color: #00ff88;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+
+QLabel#label_cooling_title,
+QLabel#label_control_title,
+QLabel#label_alarm_title,
+QLabel#label_log_title {
+    color: #00d9ff;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+QLabel#label_cooling_text,
+QLabel#label_cooling_status,
+QLabel#label_led_status {
+    font-size: 14px;
+}
+
+QLabel#label_alarm_status {
+    color: #00ff88;
+    font-size: 15px;
+    font-weight: bold;
+}
+
+QPushButton {
+    background-color: #0f3460;
+    color: #ffffff;
+    border: 1px solid #28558a;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-family: Arial;
+    font-size: 13px;
+    font-weight: bold;
+    min-height: 28px;
+}
+
+QPushButton:hover {
+    background-color: #1a4a8a;
+}
+
+QPushButton:pressed {
+    background-color: #0a2540;
+}
+
+QPushButton#ack_button {
+    background-color: #b8860b;
+}
+
+QPushButton#ack_button:hover {
+    background-color: #d6a51d;
+}
+
+QPushButton#mute_button {
+    background-color: #533483;
+}
+
+QPushButton#mute_button:hover {
+    background-color: #7048a8;
+}
+
+QPushButton#cooling_button {
+    background-color: #087f5b;
+}
+
+QPushButton#cooling_button:hover {
+    background-color: #0a9b70;
+}
+
+QComboBox {
+    background-color: #16213e;
+    color: #ffffff;
+    border: 1px solid #0f3460;
+    border-radius: 6px;
+    padding: 8px;
+    font-size: 13px;
+    min-height: 25px;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #16213e;
+    color: #ffffff;
+    selection-background-color: #0f3460;
+    selection-color: #ffffff;
+}
+
+QTextEdit#log_text {
+    background-color: #101827;
+    color: #d8e6ff;
+    border: 1px solid #0f3460;
+    border-radius: 8px;
+    padding: 8px;
+    font-family: Consolas;
+    font-size: 12px;
+}
+
+QFrame {
+    background-color: #16213e;
+    border: 1px solid #0f3460;
+    border-radius: 10px;
+}
+
+QStatusBar {
+    background-color: #16213e;
+    color: #aaaaaa;
+}</string>
+  </property>
+  <widget class="QWidget" name="centralwidget">
+   <layout class="QVBoxLayout" name="mainLayout">
+    <property name="spacing">
+     <number>12</number>
+    </property>
+    <property name="leftMargin">
+     <number>20</number>
+    </property>
+    <property name="topMargin">
+     <number>15</number>
+    </property>
+    <property name="rightMargin">
+     <number>20</number>
+    </property>
+    <property name="bottomMargin">
+     <number>15</number>
+    </property>
+    <item>
+     <widget class="QLabel" name="label_header">
+      <property name="font">
+       <font>
+        <family>Arial</family>
+        <pointsize>-1</pointsize>
+        <bold>true</bold>
+       </font>
+      </property>
+      <property name="text">
+       <string>МОНИТОРИНГ СЕРВЕРНОЙ</string>
+      </property>
+      <property name="alignment">
+       <set>Qt::AlignmentFlag::AlignCenter</set>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <layout class="QHBoxLayout" name="indicatorsLayout">
+      <property name="spacing">
+       <number>12</number>
+      </property>
+      <item>
+       <widget class="QFrame" name="tempFrame">
+        <property name="font">
+         <font>
+          <family>Times New Roman</family>
+         </font>
+        </property>
+        <property name="frameShape">
+         <enum>QFrame::Shape::StyledPanel</enum>
+        </property>
+        <layout class="QVBoxLayout" name="tempLayout">
+         <item>
+          <widget class="QLabel" name="label_temp_title">
+           <property name="font">
+            <font>
+             <family>Arial</family>
+             <pointsize>-1</pointsize>
+             <bold>true</bold>
+            </font>
+           </property>
+           <property name="text">
+            <string>ТЕМПЕРАТУРА</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignmentFlag::AlignCenter</set>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="label_temp_value">
+           <property name="font">
+            <font>
+             <family>Arial</family>
+             <pointsize>-1</pointsize>
+             <bold>true</bold>
+            </font>
+           </property>
+           <property name="styleSheet">
+            <string>font-size: 30px; font-weight: bold; color: #00ff88;</string>
+           </property>
+           <property name="text">
+            <string>-- °C</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignmentFlag::AlignCenter</set>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="label_temp_status">
+           <property name="font">
+            <font>
+             <family>Arial</family>
+             <pointsize>-1</pointsize>
+             <bold>true</bold>
+            </font>
+           </property>
+           <property name="text">
+            <string>НОРМА</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignmentFlag::AlignCenter</set>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </widget>
+      </item>
+      <item>
+       <widget class="QFrame" name="humFrame">
+        <property name="font">
+         <font>
+          <family>Times New Roman</family>
+         </font>
+        </property>
+        <property name="frameShape">
+         <enum>QFrame::Shape::StyledPanel</enum>
+        </property>
+        <layout class="QVBoxLayout" name="humLayout">
+         <item>
+          <widget class="QLabel" name="label_hum_title">
+           <property name="font">
+            <font>
+             <family>Arial</family>
+             <pointsize>-1</pointsize>
+             <bold>true</bold>
+            </font>
+           </property>
+           <property name="text">
+            <string>ВЛАЖНОСТЬ</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignmentFlag::AlignCenter</set>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="label_hum_value">
+           <property name="font">
+            <font>
+             <family>Arial</family>
+             <pointsize>-1</pointsize>
+             <bold>true</bold>
+            </font>
+           </property>
+           <property name="styleSheet">
+            <string>font-size: 30px; font-weight: bold; color: #00d9ff;</string>
+           </property>
+           <property name="text">
+            <string>-- %</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignmentFlag::AlignCenter</set>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="label_hum_status">
+           <property name="font">
+            <font>
+             <family>Arial</family>
+             <pointsize>-1</pointsize>
+             <bold>true</bold>
+            </font>
+           </property>
+           <property name="text">
+            <string>НОРМА</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignmentFlag::AlignCenter</set>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </widget>
+      </item>
+     </layout>
+    </item>
+    <item>
+     <layout class="QHBoxLayout" name="bottomLayout">
+      <property name="spacing">
+       <number>12</number>
+      </property>
+      <item>
+       <widget class="QFrame" name="controlFrame">
+        <property name="font">
+         <font>
+          <family>Times New Roman</family>
+         </font>
+        </property>
+        <layout class="QVBoxLayout" name="controlLayout">
+         <item>
+          <widget class="QLabel" name="label_control_title">
+           <property name="font">
+            <font>
+             <family>Arial</family>
+             <pointsize>-1</pointsize>
+             <bold>true</bold>
+            </font>
+           </property>
+           <property name="text">
+            <string>ПАНЕЛЬ УПРАВЛЕНИЯ</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignmentFlag::AlignCenter</set>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QComboBox" name="mode_combo">
+           <property name="font">
+            <font>
+             <family>Times New Roman</family>
+             <pointsize>-1</pointsize>
+            </font>
+           </property>
+           <item>
+            <property name="text">
+             <string>АВТОМАТИЧЕСКИЙ</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>РУЧНОЙ</string>
+            </property>
+           </item>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="cooling_button">
+           <property name="font">
+            <font>
+             <family>Arial</family>
+             <pointsize>-1</pointsize>
+             <bold>true</bold>
+            </font>
+           </property>
+           <property name="text">
+            <string>ВКЛЮЧИТЬ ОХЛАЖДЕНИЕ</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="ack_button">
+           <property name="font">
+            <font>
+             <family>Arial</family>
+             <pointsize>-1</pointsize>
+             <bold>true</bold>
+            </font>
+           </property>
+           <property name="text">
+            <string>ПОДТВЕРДИТЬ ТРЕВОГУ</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="mute_button">
+           <property name="font">
+            <font>
+             <family>Arial</family>
+             <pointsize>-1</pointsize>
+             <bold>true</bold>
+            </font>
+           </property>
+           <property name="text">
+            <string>ОТКЛЮЧИТЬ ЗВУК</string>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </widget>
+      </item>
+      <item>
+       <widget class="QFrame" name="alarmFrame">
+        <property name="font">
+         <font>
+          <family>Times New Roman</family>
+         </font>
+        </property>
+        <layout class="QVBoxLayout" name="alarmLayout">
+         <item>
+          <widget class="QLabel" name="label_alarm_title">
+           <property name="font">
+            <font>
+             <family>Arial</family>
+             <pointsize>-1</pointsize>
+             <bold>true</bold>
+            </font>
+           </property>
+           <property name="text">
+            <string>СОСТОЯНИЕ ТРЕВОГИ</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignmentFlag::AlignCenter</set>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="label_alarm_status">
+           <property name="font">
+            <font>
+             <family>Arial</family>
+             <pointsize>-1</pointsize>
+             <bold>true</bold>
+            </font>
+           </property>
+           <property name="styleSheet">
+            <string>font-size: 16px; font-weight: bold; color: #00ff88;</string>
+           </property>
+           <property name="text">
+            <string>НЕТ АКТИВНЫХ ТРЕВОГ</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignmentFlag::AlignCenter</set>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </widget>
+      </item>
+     </layout>
+    </item>
+    <item>
+     <widget class="QFrame" name="coolingFrame">
+      <property name="font">
+       <font>
+        <family>Times New Roman</family>
+       </font>
+      </property>
+      <layout class="QVBoxLayout" name="coolingLayout">
+       <item>
+        <widget class="QLabel" name="label_cooling_title">
+         <property name="font">
+          <font>
+           <family>Arial</family>
+           <pointsize>-1</pointsize>
+           <bold>true</bold>
+          </font>
+         </property>
+         <property name="text">
+          <string>СИСТЕМА ОХЛАЖДЕНИЯ</string>
+         </property>
+         <property name="alignment">
+          <set>Qt::AlignmentFlag::AlignCenter</set>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="label_cooling_status">
+         <property name="font">
+          <font>
+           <family>Arial</family>
+           <pointsize>-1</pointsize>
+          </font>
+         </property>
+         <property name="text">
+          <string>ОХЛАЖДЕНИЕ ВЫКЛЮЧЕНО</string>
+         </property>
+         <property name="alignment">
+          <set>Qt::AlignmentFlag::AlignCenter</set>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="label_led_status">
+         <property name="font">
+          <font>
+           <family>Arial</family>
+           <pointsize>-1</pointsize>
+          </font>
+         </property>
+         <property name="text">
+          <string>СВЕТОВОЙ ИНДИКАТОР: ЗЕЛЁНЫЙ</string>
+         </property>
+         <property name="alignment">
+          <set>Qt::AlignmentFlag::AlignCenter</set>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+    </item>
+    <item>
+     <widget class="QFrame" name="logFrame">
+      <property name="font">
+       <font>
+        <family>Times New Roman</family>
+       </font>
+      </property>
+      <layout class="QVBoxLayout" name="logLayout">
+       <item>
+        <widget class="QLabel" name="label_log_title">
+         <property name="font">
+          <font>
+           <family>Arial</family>
+           <pointsize>-1</pointsize>
+           <bold>true</bold>
+          </font>
+         </property>
+         <property name="text">
+          <string>ЖУРНАЛ СОБЫТИЙ</string>
+         </property>
+         <property name="alignment">
+          <set>Qt::AlignmentFlag::AlignCenter</set>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QTextEdit" name="log_text">
+         <property name="font">
+          <font>
+           <family>Consolas</family>
+           <pointsize>-1</pointsize>
+          </font>
+         </property>
+         <property name="readOnly">
+          <bool>true</bool>
+         </property>
+         <property name="placeholderText">
+          <string/>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>
