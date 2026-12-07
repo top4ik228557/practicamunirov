@@ -35,7 +35,6 @@ QLabel {
     qproperty-alignment: AlignCenter;
 }
 
-
 QLabel#label_header {
     color: #00d9ff;
     font-size: 22px;
@@ -44,8 +43,8 @@ QLabel#label_header {
     border: none;
 }
 
-
-QLabel#label_temp_title {
+QLabel#label_temp_title,
+QLabel#label_hum_title {
     font-size: 15px;
     font-weight: bold;
 }
@@ -56,30 +55,33 @@ QLabel#label_temp_value {
     font-weight: bold;
 }
 
-QLabel#label_temp_status {
-    color: #00ff88;
-    font-size: 13px;
-    font-weight: bold;
-}
-
-
-QLabel#label_hum_title {
-    font-size: 15px;
-    font-weight: bold;
-}
-
 QLabel#label_hum_value {
     color: #00d9ff;
     font-size: 30px;
     font-weight: bold;
 }
 
+QLabel#label_temp_status,
 QLabel#label_hum_status {
-    color: #00ff88;
     font-size: 13px;
     font-weight: bold;
 }
 
+QLabel#label_temp_status[state=&quot;normal&quot;],
+QLabel#label_hum_status[state=&quot;normal&quot;],
+QLabel#label_alarm_status[state=&quot;normal&quot;] {
+    color: #00ff88;
+}
+
+QLabel#label_temp_status[state=&quot;warning&quot;] {
+    color: orange;
+}
+
+QLabel#label_temp_status[state=&quot;critical&quot;],
+QLabel#label_hum_status[state=&quot;critical&quot;],
+QLabel#label_alarm_status[state=&quot;critical&quot;] {
+    color: #ff4444;
+}
 
 QLabel#label_cooling_title,
 QLabel#label_control_title,
@@ -91,13 +93,19 @@ QLabel#label_log_title {
 }
 
 QLabel#label_cooling_text,
-QLabel#label_cooling_status,
-QLabel#label_led_status {
+QLabel#label_cooling_status {
     font-size: 14px;
 }
 
-QLabel#label_alarm_status {
+QLabel#label_cooling_status[state=&quot;on&quot;] {
     color: #00ff88;
+}
+
+QLabel#label_cooling_status[state=&quot;off&quot;] {
+    color: #aaaaaa;
+}
+
+QLabel#label_alarm_status {
     font-size: 15px;
     font-weight: bold;
 }
@@ -122,28 +130,21 @@ QPushButton:pressed {
     background-color: #0a2540;
 }
 
-QPushButton#ack_button {
-    background-color: #b8860b;
-}
-
-QPushButton#ack_button:hover {
-    background-color: #d6a51d;
-}
-
-QPushButton#mute_button {
-    background-color: #533483;
-}
-
-QPushButton#mute_button:hover {
-    background-color: #7048a8;
-}
-
 QPushButton#cooling_button {
     background-color: #087f5b;
 }
 
 QPushButton#cooling_button:hover {
     background-color: #0a9b70;
+}
+
+QPushButton#accept_button {
+    background-color: #0f3460;
+    color: white;
+}
+
+QPushButton#accept_button:hover {
+    background-color: #1a4a8a;
 }
 
 QComboBox {
@@ -425,34 +426,6 @@ QStatusBar {
            </property>
           </widget>
          </item>
-         <item>
-          <widget class="QPushButton" name="ack_button">
-           <property name="font">
-            <font>
-             <family>Arial</family>
-             <pointsize>-1</pointsize>
-             <bold>true</bold>
-            </font>
-           </property>
-           <property name="text">
-            <string>ПОДТВЕРДИТЬ ТРЕВОГУ</string>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QPushButton" name="mute_button">
-           <property name="font">
-            <font>
-             <family>Arial</family>
-             <pointsize>-1</pointsize>
-             <bold>true</bold>
-            </font>
-           </property>
-           <property name="text">
-            <string>ОТКЛЮЧИТЬ ЗВУК</string>
-           </property>
-          </widget>
-         </item>
         </layout>
        </widget>
       </item>
@@ -541,22 +514,6 @@ QStatusBar {
          </property>
          <property name="text">
           <string>ОХЛАЖДЕНИЕ ВЫКЛЮЧЕНО</string>
-         </property>
-         <property name="alignment">
-          <set>Qt::AlignmentFlag::AlignCenter</set>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QLabel" name="label_led_status">
-         <property name="font">
-          <font>
-           <family>Arial</family>
-           <pointsize>-1</pointsize>
-          </font>
-         </property>
-         <property name="text">
-          <string>СВЕТОВОЙ ИНДИКАТОР: ЗЕЛЁНЫЙ</string>
          </property>
          <property name="alignment">
           <set>Qt::AlignmentFlag::AlignCenter</set>
