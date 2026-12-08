@@ -1,51 +1,19 @@
 import sys
 import sqlite3
-import random
-from pathlib import Path
 from datetime import datetime
 
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtCore import QTimer, QFile
 from PySide6.QtUiTools import QUiLoader
-from PySide6.QtCore import QFile, QTimer
 
+from serial_port import ArduinoSerial
 
-BASE_DIR = Path(__file__).resolve().parent
-UI_PATH = BASE_DIR / "design.ui"
-WARNING_UI_PATH = BASE_DIR / "warning.ui"
-
-readings_connection = sqlite3.connect(BASE_DIR / "readings.db")
-readings_cursor = readings_connection.cursor()
-
-alarms_connection = sqlite3.connect(BASE_DIR / "alarms.db")
-alarms_cursor = alarms_connection.cursor()
-
-readings_cursor.execute("""
-CREATE TABLE IF NOT EXISTS readings (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    timestamp TEXT NOT NULL,
-    temperature REAL NOT NULL,
-    humidity REAL NOT NULL
-)
-""")
-
-alarms_cursor.execute("""
-CREATE TABLE IF NOT EXISTS alarms (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    timestamp TEXT NOT NULL,
-    message TEXT NOT NULL,
-    temperature REAL,
-    humidity REAL
-)
-""")
-
-readings_connection.commit()
-alarms_connection.commit()
 
 app = QApplication(sys.argv)
 
 loader = QUiLoader()
+ui_file = QFile("design.ui")
 
-ui_file = QFile(str(UI_PATH))
 if not ui_file.open(QFile.ReadOnly):
     print("Не удалось открыть design.ui")
     sys.exit(1)
@@ -54,24 +22,42 @@ window = loader.load(ui_file)
 ui_file.close()
 
 if window is None:
-    print("Не удалось загрузить design.ui")
+    print("Ошибка загрузки design.ui")
     sys.exit(1)
 
-warning_file = QFile(str(WARNING_UI_PATH))
-if not warning_file.open(QFile.ReadOnly):
-    print("Не удалось открыть warning.ui")
-    sys.exit(1)
 
-warning_window = loader.load(warning_file, window)
-warning_file.close()
+arduino = ArduinoSerial(port="COM3", baudrate=9600)
 
-if warning_window is None:
-    print("Не удалось загрузить warning.ui")
-    sys.exit(1)
+connection = sqlite3.connect("readings.db")
+cursor = connection.cursor()
 
-warning_window.accept_button.clicked.connect(warning_window.accept)
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS readings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    timestamp TEXT NOT NULL,
+    temperature REAL NOT NULL,
+    humidity REAL NOT NULL
+)
+""")
+connection.commit()
 
-last_alarm = ""
+
+alarm_connection = sqlite3.connect("alarms.db")
+alarm_cursor = alarm_connection.cursor()
+
+alarm_cursor.execute("""
+CREATE TABLE IF NOT EXISTS alarms (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    timestamp TEXT NOT NULL,
+    message TEXT NOT NULL,
+    temperature REAL,
+    humidity REAL
+)
+""")
+alarm_connection.commit()
+
+
+last_alarm = None
 manual_cooling = False
 
 
@@ -82,131 +68,270 @@ def set_status_state(widget, state):
     widget.update()
 
 
-def load_alarm_history():
-    alarms_cursor.execute("""
-    SELECT timestamp, message, temperature, humidity
-    FROM alarms
-    ORDER BY id DESC
-    """)
+def add_log(message):
+    timestamp = datetime.now().strftime("%d.%m.%Y %H:%M:%S")
+    window.log_text.append(f"{timestamp} — {message}")
 
-    rows = alarms_cursor.fetchall()
-    text = ""
 
-    for row in rows:
-        text += (
-            f"{row[0]} | {row[1]} | "
-            f"Температура: {row[2]} °C | "
-            f"Влажность: {row[3]} %\\n"
+def load_logs():
+    alarm_cursor.execute(
+        "SELECT timestamp, message FROM alarms ORDER BY id"
+    )
+
+    for timestamp, message in alarm_cursor.fetchall():
+        try:
+            formatted_time = datetime.strptime(
+                timestamp, "%Y-%m-%d %H:%M:%S"
+            ).strftime("%d.%m.%Y %H:%M:%S")
+        except ValueError:
+            formatted_time = timestamp
+
+        window.log_text.append(f"{formatted_time} — {message}")
+
+
+def save_reading(temperature, humidity):
+    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    cursor.execute(
+        """
+        INSERT INTO readings (timestamp, temperature, humidity)
+        VALUES (?, ?, ?)
+        """,
+        (timestamp, temperature, humidity)
+    )
+
+    connection.commit()
+
+
+def save_alarm(message, temperature, humidity):
+    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    alarm_cursor.execute(
+        """
+        INSERT INTO alarms (timestamp, message, temperature, humidity)
+        VALUES (?, ?, ?, ?)
+        """,
+        (timestamp, message, temperature, humidity)
+    )
+
+    alarm_connection.commit()
+
+    add_log(message)
+
+
+def show_alarm(message):
+    arduino.buzzer_on()
+
+    try:
+        QMessageBox.warning(
+            window,
+            "Предупреждение",
+            message
         )
-
-    window.log_text.setPlainText(text)
-
-
-def show_alarm_warning(message):
-    warning_window.warning_label.setText(message)
-    warning_window.setWindowTitle("Предупреждение")
-    warning_window.exec()
+    finally:
+        arduino.buzzer_off()
 
 
 def update_data():
     global last_alarm
 
-    temperature = round(random.uniform(20, 40), 1)
-    humidity = round(random.uniform(30, 90), 1)
-    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    sensor_data = arduino.read_data()
 
-    readings_cursor.execute("""
-    INSERT INTO readings (timestamp, temperature, humidity)
-    VALUES (?, ?, ?)
-    """, (timestamp, temperature, humidity))
+    if sensor_data is None:
+        window.label_temp_value.setText("Нет данных")
+        window.label_hum_value.setText("Нет данных")
 
-    readings_connection.commit()
+        window.label_temp_status.setText("Нет подключения")
+        window.label_hum_status.setText("Нет подключения")
 
-    window.label_temp_value.setText(f"{temperature} °C")
-    window.label_hum_value.setText(f"{humidity} %")
+        return
 
-    alarms = []
+    temperature, humidity = sensor_data
+
+    window.label_temp_value.setText(f"{temperature:.1f} °C")
+    window.label_hum_value.setText(f"{humidity:.1f} %")
+
+    save_reading(temperature, humidity)
+
+    alarm_message = None
 
     if temperature >= 35:
-        alarms.append("Внимание: критическая температура")
-        window.label_temp_status.setText("Критический уровень")
-        set_status_state(window.label_temp_status, "critical")
+        alarm_message = "Критическая температура"
+
     elif temperature >= 28:
-        alarms.append("Внимание: высокая температура")
-        window.label_temp_status.setText("Температура повышена")
-        set_status_state(window.label_temp_status, "warning")
+        alarm_message = "Внимание: высокая температура"
+
+    elif humidity < 20:
+        alarm_message = "Внимание: низкая влажность"
+
+    elif humidity > 80:
+        alarm_message = "Внимание: высокая влажность"
+
+    if temperature >= 35:
+        window.label_temp_status.setText(
+            "Критическая температура"
+        )
+        set_status_state(
+            window.label_temp_status,
+            "critical"
+        )
+
+    elif temperature >= 28:
+        window.label_temp_status.setText(
+            "Повышенная температура"
+        )
+        set_status_state(
+            window.label_temp_status,
+            "warning"
+        )
+
     else:
         window.label_temp_status.setText("Норма")
-        set_status_state(window.label_temp_status, "normal")
+        set_status_state(
+            window.label_temp_status,
+            "normal"
+        )
 
     if humidity < 20:
-        alarms.append("Внимание: низкая влажность")
-        window.label_hum_status.setText("Влажность низкая")
-        set_status_state(window.label_hum_status, "critical")
+        window.label_hum_status.setText("Низкая влажность")
+        set_status_state(
+            window.label_hum_status,
+            "critical"
+        )
+
     elif humidity > 80:
-        alarms.append("Внимание: высокая влажность")
-        window.label_hum_status.setText("Влажность высокая")
-        set_status_state(window.label_hum_status, "critical")
+        window.label_hum_status.setText("Высокая влажность")
+        set_status_state(
+            window.label_hum_status,
+            "critical"
+        )
+
     else:
         window.label_hum_status.setText("Норма")
-        set_status_state(window.label_hum_status, "normal")
-
-    alarm_message = "; ".join(alarms)
+        set_status_state(
+            window.label_hum_status,
+            "normal"
+        )
 
     if alarm_message:
         window.label_alarm_status.setText(alarm_message)
-        set_status_state(window.label_alarm_status, "critical")
 
-        if alarm_message != last_alarm:
-            alarms_cursor.execute("""
-            INSERT INTO alarms (timestamp, message, temperature, humidity)
-            VALUES (?, ?, ?, ?)
-            """, (timestamp, alarm_message, temperature, humidity))
+        set_status_state(
+            window.label_alarm_status,
+            "critical"
+        )
 
-            alarms_connection.commit()
-            load_alarm_history()
+        if last_alarm != alarm_message:
+            save_alarm(
+                alarm_message,
+                temperature,
+                humidity
+            )
 
             last_alarm = alarm_message
-            show_alarm_warning(alarm_message)
-    else:
-        window.label_alarm_status.setText("Тревог нет")
-        set_status_state(window.label_alarm_status, "normal")
-        last_alarm = ""
 
-    mode = window.mode_combo.currentText().upper()
+            show_alarm(alarm_message)
 
-    if "АВТО" in mode or "AUTO" in mode:
-        cooling = temperature >= 28
     else:
-        cooling = manual_cooling
+        window.label_alarm_status.setText(
+            "Нет предупреждений"
+        )
 
-    if cooling:
-        window.label_cooling_status.setText("Охлаждение включено")
-        set_status_state(window.label_cooling_status, "on")
-        window.cooling_button.setText("Выключить охлаждение")
+        set_status_state(
+            window.label_alarm_status,
+            "normal"
+        )
+
+        if last_alarm is not None:
+            add_log("Показатели вернулись в норму")
+
+        last_alarm = None
+
+    if manual_cooling:
+        arduino.cooling_on()
+
+        window.label_cooling_status.setText(
+            "Ручное охлаждение включено"
+        )
+
+        set_status_state(
+            window.label_cooling_status,
+            "on"
+        )
+
+    elif temperature >= 28:
+        arduino.cooling_on()
+
+        window.label_cooling_status.setText(
+            "Автоматическое охлаждение включено"
+        )
+
+        set_status_state(
+            window.label_cooling_status,
+            "on"
+        )
+
     else:
-        window.label_cooling_status.setText("Охлаждение выключено")
-        set_status_state(window.label_cooling_status, "off")
-        window.cooling_button.setText("Включить охлаждение")
+        arduino.cooling_off()
+
+        window.label_cooling_status.setText(
+            "Охлаждение выключено"
+        )
+
+        set_status_state(
+            window.label_cooling_status,
+            "off"
+        )
 
 
 def toggle_cooling():
     global manual_cooling
 
     manual_cooling = not manual_cooling
+
+    if manual_cooling:
+        arduino.cooling_on()
+
+        window.cooling_button.setText(
+            "Выключить охлаждение"
+        )
+
+        add_log("Ручное охлаждение включено")
+
+    else:
+        window.cooling_button.setText(
+            "Включить охлаждение"
+        )
+
+        add_log("Ручное охлаждение выключено")
+
     update_data()
 
 
+window.cooling_button.setText("Включить охлаждение")
 window.cooling_button.clicked.connect(toggle_cooling)
-window.mode_combo.currentIndexChanged.connect(update_data)
 
-load_alarm_history()
+
+load_logs()
+
 
 timer = QTimer()
 timer.timeout.connect(update_data)
 timer.start(2000)
 
+
+def close_connections():
+    arduino.buzzer_off()
+    arduino.cooling_off()
+    arduino.close()
+
+    connection.close()
+    alarm_connection.close()
+
+
+app.aboutToQuit.connect(close_connections)
+
+
 window.show()
-update_data()
 
 sys.exit(app.exec())
